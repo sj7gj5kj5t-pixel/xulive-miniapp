@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XuLive Mini App — Săn Rương Xu TikTok</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background-color: var(--tg-theme-bg-color, #09090d);
+      background-image:
+        radial-gradient(circle at 10% 0%, rgba(254, 44, 85, 0.16), transparent 40%),
+        radial-gradient(circle at 90% 8%, rgba(37, 244, 238, 0.12), transparent 36%);
+      color: var(--tg-theme-text-color, #f4f4f5);
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
+    .card {
+      background: rgba(20, 20, 29, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .urgent {
+      border-color: rgba(254, 44, 85, 0.72) !important;
+      box-shadow: 0 0 20px -6px rgba(254, 44, 85, 0.6);
+      animation: pulseUrgent 1.3s ease-in-out infinite;
+    }
+    .ready {
+      border-color: rgba(251, 191, 36, 0.85) !important;
+      box-shadow: 0 0 22px -6px rgba(251, 191, 36, 0.55);
+    }
+    @keyframes pulseUrgent {
+      0%, 100% { box-shadow: 0 0 14px -6px rgba(254, 44, 85, 0.45); }
+      50% { box-shadow: 0 0 24px -4px rgba(254, 44, 85, 0.8); }
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .bottom-nav {
+      background: rgba(12, 12, 18, 0.95);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(14px);
+    }
+    .nav-btn.active { color: #25F4EE; }
+  </style>
+</head>
+<body class="antialiased">
+  <!-- Compact Mobile Header -->
+  <header class="sticky top-0 z-20 border-b border-white/10 bg-[#09090d]/90 px-4 py-3 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-lg items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#FE2C55] to-amber-400 text-base shadow-md shadow-[#FE2C55]/25">
+          🎁
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold text-white">XuLive Mini App</h1>
+            <span id="modeBadge" class="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-300">Demo</span>
+          </div>
+          <p id="tgUserLine" class="text-[11px] text-zinc-400">Rương xu TikTok Live trực tiếp</p>
+        </div>
+      </div>
+
+      <button id="soundToggleBtn" type="button" class="flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 text-[11px] font-medium text-zinc-300">
+        <span id="soundEmoji">🔇</span>
+        <span id="soundText">Tắt</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-lg px-4 py-4">
+    <!-- TAB: HOME (RƯƠNG XU) -->
+    <section id="view-home" class="space-y-3.5">
+      <!-- Compact KPI Row -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="card rounded-xl p-2.5 text-center">
+          <div class="text-[10px] text-zinc-400">Đang treo</div>
+          <div id="kpiRooms" class="mt-0.5 text-lg font-bold tabular-nums text-white">0</div>
+        </div>
+        <div class="card rounded-xl p-2.5 text-center">
+          <div class="text-[10px] text-zinc-400">Sắp mở</div>
+          <div id="kpiUrgent" class="mt-0.5 text-lg font-bold tabular-nums text-[#FE2C55]">0</div>
+        </div>
+        <div class="card rounded-xl p-2.5 text-center">
+          <div class="text-[10px] text-zinc-400">Đã nhặt</div>
+          <div id="kpiClaimed" class="mt-0.5 text-lg font-bold tabular-nums text-emerald-400">0</div>
+        </div>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <button type="button" data-filter="all" class="filter-pill shrink-0 rounded-full border border-[#FE2C55]/60 bg-[#FE2C55]/20 px-3 py-1 text-[11px] font-semibold text-white">Tất cả</button>
+        <button type="button" data-filter="soon" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">Sắp mở (&lt;60s)</button>
+        <button type="button" data-filter="big" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">≥ 500 xu</button>
+        <button id="refreshBtn" type="button" class="ml-auto shrink-0 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[11px] font-medium text-[#25F4EE]">↻ Làm mới</button>
+      </div>
+
+      <!-- Room List -->
+      <div id="roomList" class="space-y-3"></div>
+      <div id="emptyBox" class="card hidden rounded-2xl py-10 text-center text-xs text-zinc-400">
+        Không có rương nào khớp bộ lọc. Bấm <strong>↻ Làm mới</strong> để tải lại.
+      </div>
+    </section>
+
+    <!-- TAB: LOG (ĐÃ NHẶT) -->
+    <section id="view-log" class="hidden space-y-3">
+      <div class="card flex items-center justify-between rounded-2xl p-4">
+        <div>
+          <div class="text-[11px] text-zinc-400">Tổng xu bạn đã đánh dấu</div>
+          <div id="totalLogCoins" class="mt-0.5 text-2xl font-extrabold tabular-nums text-amber-300">0 xu</div>
+        </div>
+        <button id="clearLogBtn" type="button" class="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-zinc-300">Xóa lịch sử</button>
+      </div>
+      <div id="logList" class="space-y-2"></div>
+      <div id="logEmpty" class="card rounded-2xl py-10 text-center text-xs text-zinc-400">
+        Chưa có rương nào được đánh dấu. Bấm <strong>Đã nhặt</strong> ở tab Rương xu để ghi lại nhé.
+      </div>
+    </section>
+
+    <!-- TAB: SETUP (KẾT NỐI BOT) -->
+    <section id="view-setup" class="hidden space-y-3.5">
+      <div class="card rounded-2xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Kết nối nguồn dữ liệu thật</h2>
+          <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">Mặc định Mini App hiển thị dữ liệu mẫu để bạn mở thử. Khi đã có server hoặc API trả JSON phòng có rương, dán đường link HTTPS vào bên dưới.</p>
+        </div>
+        <div>
+          <label for="apiUrlInput" class="mb-1 block text-[11px] text-zinc-400">API URL (trả mảng JSON hoặc {rooms: [...]})</label>
+          <input id="apiUrlInput" type="url" placeholder="https://your-bot-api.example.com/api/rooms" class="w-full rounded-xl border border-white/10 bg-[#0b0b12] px-3 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:border-[#25F4EE]/60 focus:outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button id="saveApiBtn" type="button" class="flex-1 rounded-xl bg-gradient-to-r from-[#25F4EE] to-cyan-400 py-2.5 text-xs font-bold text-[#09090d]">Lưu &amp; kết nối</button>
+          <button id="useDemoBtn" type="button" class="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs text-zinc-300">Dùng Demo</button>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold text-white">Cách gắn vào Bot Telegram</h3>
+          <button id="copyMenuStepsBtn" type="button" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-zinc-300">Copy bước</button>
+        </div>
+        <ol id="botStepsText" class="list-decimal space-y-1.5 pl-4 text-[11px] leading-relaxed text-zinc-300">
+          <li>Upload file <strong>telegram_miniapp.html</strong> lên GitHub Pages hoặc Cloudflare Pages (miễn phí, có sẵn link HTTPS).</li>
+          <li>Mở <strong>@BotFather</strong> trên Telegram → gửi lệnh <code>/mybots</code> → chọn bot của bạn.</li>
+          <li>Vào <strong>Bot Settings → Menu Button → Configure menu button</strong>.</li>
+          <li>Dán link HTTPS của Mini App và đặt tên nút là <strong>Săn Xu</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="card rounded-2xl p-4 space-y-2">
+        <h3 class="text-xs font-semibold text-white">Định dạng JSON tối thiểu</h3>
+        <pre class="overflow-x-auto rounded-xl bg-[#07070b] p-3 font-mono text-[10px] leading-relaxed text-emerald-300">[
+  {
+    "handle": "linhdan_pk",
+    "title": "Rương PK 1.500 xu",
+    "coins": 1500,
+    "secondsLeft": 45,
+    "viewers": 2400
+  }
+]</pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Tab Navigation (Mobile-first for Telegram Mini App) -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30">
+    <div class="mx-auto grid max-w-lg grid-cols-3 px-2 py-2">
+      <button type="button" data-view="home" class="nav-btn active flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium text-zinc-400">
+        <span class="text-base leading-none">🎁</span>
+        <span>Rương xu</span>
+      </button>
+      <button type="button" data-view="log" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium text-zinc-400">
+        <span class="text-base leading-none">🏆</span>
+        <span>Đã nhặt</span>
+      </button>
+      <button type="button" data-view="setup" class="nav-btn flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium text-zinc-400">
+        <span class="text-base leading-none">⚙️</span>
+        <span>Kết nối Bot</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed left-1/2 top-16 z-50 hidden -translate-x-1/2 rounded-xl border border-white/15 bg-[#161622]/95 px-3.5 py-2 text-xs font-medium text-white shadow-xl"></div>
+
+  <script>
+    (function () {
+      const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+          if (u && u.first_name) {
+            document.getElementById('tgUserLine').textContent = `Xin chào ${u.first_name} • Săn rương TikTok`;
+          }
+        } catch (_) {}
+      }
+
+      const STORAGE_KEY = 'xulive_tma_v1';
+      const DEMO_ROOMS = [
+        { handle: 'linhdan_pk', title: 'Trận PK cuối giờ — thả rương lớn', coins: 1500, secondsLeft: 32, viewers: 2840 },
+        { handle: 'dj_khoi_vn', title: 'Set Vinahouse tối — lì xì xu liên tục', coins: 800, secondsLeft: 68, viewers: 1920 },
+        { handle: 'tuan_gaming99', title: 'Leo rank đêm — thả rương cho ae', coins: 500, secondsLeft: 19, viewers: 640 },
+        { handle: 'shop_nang_hn', title: 'Flash sale kèm rương tri ân', coins: 2200, secondsLeft: 124, viewers: 4120 },
+        { handle: 'vyvy_talk', title: 'Tâm sự khuya & tặng xu may mắn', coins: 300, secondsLeft: 54, viewers: 310 }
+      ];
+
+      const state = {
+        rooms: [],
+        logs: [],
+        claimedCoins: 0,
+        filter: 'all',
+        view: 'home',
+        sound: false,
+        apiUrl: '',
+        nextId: 1
+      };
+
+      const alerted = new Set();
+      let audioCtx = null;
+      let timerId = null;
+
+      function haptic(type) {
+        try {
+          if (tg && tg.HapticFeedback) {
+            if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+            else tg.HapticFeedback.impactOccurred('light');
+          }
+        } catch (_) {}
+      }
+
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 2300);
+      }
+
+      function playChime() {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 980;
+          g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.32);
+        } catch (_) {}
+      }
+
+      function fmtNum(n) {
+        return Number(n || 0).toLocaleString('vi-VN');
+      }
+
+      function fmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function esc(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function makeRoom(raw) {
+        const handle = String(raw.handle || 'tiktok_live').replace(/^@/, '').trim();
+        const sec = Math.max(0, Number(raw.secondsLeft ?? 60));
+        return {
+          id: raw.id || `r_${state.nextId++}_${handle}`,
+          handle,
+          title: String(raw.title || 'Phòng Live có rương xu').trim(),
+          coins: Math.max(1, Number(raw.coins) || 100),
+          viewers: Math.max(1, Number(raw.viewers) || 100),
+          endTime: Date.now() + sec * 1000
+        };
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            logs: state.logs,
+            claimedCoins: state.claimedCoins,
+            apiUrl: state.apiUrl
+          }));
+        } catch (_) {}
+      }
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (Array.isArray(d.logs)) state.logs = d.logs;
+            state.claimedCoins = Number(d.claimedCoins) || 0;
+            state.apiUrl = String(d.apiUrl || '');
+          }
+          const params = new URLSearchParams(window.location.search);
+          if (params.get('api')) state.apiUrl = params.get('api');
+        } catch (_) {}
+        document.getElementById('apiUrlInput').value = state.apiUrl;
+      }
+
+      function updateModeBadge(isLive) {
+        const b = document.getElementById('modeBadge');
+        if (isLive) {
+          b.textContent = 'Live API';
+          b.className = 'rounded-full bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-300';
+        } else {
+          b.textContent = 'Demo';
+          b.className = 'rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-300';
+        }
+      }
+
+      async function fetchLiveOrDemo() {
+        if (state.apiUrl && state.apiUrl.startsWith('https://')) {
+          try {
+            const res = await fetch(state.apiUrl);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const data = await res.json();
+            const arr = Array.isArray(data) ? data : (Array.isArray(data.rooms) ? data.rooms : []);
+            state.rooms = arr.map(makeRoom);
+            updateModeBadge(true);
+            render();
+            return;
+          } catch (_) {
+            toast('Không kết nối được API URL, đang hiển thị Demo.');
+            updateModeBadge(false);
+          }
+        }
+        state.rooms = DEMO_ROOMS.map(makeRoom);
+        updateModeBadge(false);
+        render();
+      }
+
+      function openLiveUrl(handle) {
+        const url = `https://www.tiktok.com/@${encodeURIComponent(handle)}/live`;
+        haptic('light');
+        if (tg && tg.openLink) {
+          try { tg.openLink(url); return; } catch (_) {}
+        }
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+
+      function render() {
+        const now = Date.now();
+        const urgentCount = state.rooms.filter(r => {
+          const left = (r.endTime - now) / 1000;
+          return left > 0 && left <= 30;
+        }).length;
+
+        document.getElementById('kpiRooms').textContent = state.rooms.length;
+        document.getElementById('kpiUrgent').textContent = urgentCount;
+        document.getElementById('kpiClaimed').textContent = fmtNum(state.claimedCoins);
+
+        if (state.view === 'home') {
+          const list = state.rooms
+            .filter(r => {
+              const left = Math.max(0, Math.ceil((r.endTime - now) / 1000));
+              if (state.filter === 'soon' && left >= 60) return false;
+              if (state.filter === 'big' && r.coins < 500) return false;
+              return true;
+            })
+            .sort((a, b) => a.endTime - b.endTime);
+
+          const wrap = document.getElementById('roomList');
+          const empty = document.getElementById('emptyBox');
+          if (!list.length) {
+            wrap.innerHTML = '';
+            empty.classList.remove('hidden');
+          } else {
+            empty.classList.add('hidden');
+            wrap.innerHTML = list.map(r => {
+              const left = Math.max(0, Math.ceil((r.endTime - now) / 1000));
+              const isReady = left === 0;
+              const isUrgent = left > 0 && left <= 30;
+              if (left > 0 && left <= 15 && !alerted.has(r.id)) {
+                alerted.add(r.id);
+                playChime();
+              }
+              const cardCls = isReady ? 'ready' : (isUrgent ? 'urgent' : '');
+              const badge = isReady
+                ? '<span class="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">ĐANG MỞ!</span>'
+                : (isUrgent
+                  ? '<span class="rounded-full bg-[#FE2C55]/25 px-2 py-0.5 text-[10px] font-bold text-rose-300">SẮP MỞ</span>'
+                  : '<span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-zinc-300">Đếm ngược</span>');
+              const ratio = (r.coins / Math.max(1, r.viewers)).toFixed(2);
+              return `
+                <article class="card rounded-2xl p-3.5 ${cardCls}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="truncate text-sm font-bold text-white">@${esc(r.handle)}</h3>
+                      <p class="mt-0.5 truncate text-[11px] text-zinc-400">${esc(r.title)}</p>
+                    </div>
+                    ${badge}
+                  </div>
+                  <div class="mt-3 flex items-center justify-between rounded-xl bg-[#0b0b12] px-3 py-2">
+                    <div>
+                      <div class="text-[10px] text-zinc-500">RƯƠNG XU</div>
+                      <div class="text-lg font-extrabold tabular-nums text-amber-300">${fmtNum(r.coins)} xu</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="text-[10px] text-zinc-500">CÒN LẠI</div>
+                      <div class="text-xl font-black tabular-nums ${isReady ? 'text-amber-300' : (isUrgent ? 'text-[#FE2C55]' : 'text-[#25F4EE]')}">${fmtTime(left)}</div>
+                    </div>
+                  </div>
+                  <div class="mt-2 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
+                    <span>👀 ${fmtNum(r.viewers)} xem</span>
+                    <span>${ratio} xu/người</span>
+                  </div>
+                  <div class="mt-3 flex gap-2">
+                    <button type="button" data-open="${esc(r.handle)}" class="flex-1 rounded-xl bg-gradient-to-r from-[#FE2C55] to-rose-500 py-2.5 text-xs font-bold text-white active:scale-[0.98]">Mở Live ngay</button>
+                    <button type="button" data-claim="${esc(r.id)}" class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-300 active:scale-[0.98]">Đã nhặt</button>
+                  </div>
+                </article>`;
+            }).join('');
+          }
+        }
+
+        if (state.view === 'log') {
+          document.getElementById('totalLogCoins').textContent = `${fmtNum(state.claimedCoins)} xu`;
+          const logList = document.getElementById('logList');
+          const logEmpty = document.getElementById('logEmpty');
+          if (!state.logs.length) {
+            logList.innerHTML = '';
+            logEmpty.classList.remove('hidden');
+          } else {
+            logEmpty.classList.add('hidden');
+            logList.innerHTML = state.logs.map(item => `
+              <div class="card flex items-center justify-between rounded-xl px-3.5 py-2.5">
+                <div>
+                  <div class="text-xs font-semibold text-white">@${esc(item.handle)}</div>
+                  <div class="text-[10px] text-zinc-400">${esc(item.time)}</div>
+                </div>
+                <div class="text-sm font-bold tabular-nums text-emerald-400">+${fmtNum(item.coins)} xu</div>
+              </div>
+            `).join('');
+          }
+        }
+      }
+
+      // Event listeners
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.view = btn.dataset.view;
+          haptic('light');
+          ['home', 'log', 'setup'].forEach(v => {
+            document.getElementById(`view-${v}`).classList.toggle('hidden', v !== state.view);
+          });
+          document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+          render();
+        });
+      });
+
+      document.querySelectorAll('.filter-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          state.filter = pill.dataset.filter;
+          haptic('light');
+          document.querySelectorAll('.filter-pill').forEach(p => {
+            const act = p.dataset.filter === state.filter;
+            p.className = act
+              ? 'filter-pill shrink-0 rounded-full border border-[#FE2C55]/60 bg-[#FE2C55]/20 px-3 py-1 text-[11px] font-semibold text-white'
+              : 'filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300';
+          });
+          render();
+        });
+      });
+
+      document.getElementById('roomList').addEventListener('click', e => {
+        const openBtn = e.target.closest('button[data-open]');
+        if (openBtn) { openLiveUrl(openBtn.dataset.open); return; }
+        const claimBtn = e.target.closest('button[data-claim]');
+        if (claimBtn) {
+          const id = claimBtn.dataset.claim;
+          const room = state.rooms.find(r => r.id === id);
+          if (!room) return;
+          state.claimedCoins += room.coins;
+          state.logs.unshift({
+            handle: room.handle,
+            coins: room.coins,
+            time: new Date().toTimeString().slice(0, 8)
+          });
+          state.rooms = state.rooms.filter(r => r.id !== id);
+          haptic('success');
+          toast(`Đã ghi +${fmtNum(room.coins)} xu từ @${room.handle}`);
+          save();
+          render();
+        }
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.sound = !state.sound;
+        document.getElementById('soundEmoji').textContent = state.sound ? '🔔' : '🔇';
+        document.getElementById('soundText').textContent = state.sound ? 'Bật' : 'Tắt';
+        if (state.sound) playChime();
+        haptic('light');
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        haptic('light');
+        fetchLiveOrDemo();
+        toast('Đã làm mới danh sách rương.');
+      });
+
+      document.getElementById('clearLogBtn').addEventListener('click', () => {
+        state.logs = [];
+        state.claimedCoins = 0;
+        save();
+        render();
+        toast('Đã xóa lịch sử nhặt xu.');
+      });
+
+      document.getElementById('saveApiBtn').addEventListener('click', () => {
+        const val = document.getElementById('apiUrlInput').value.trim();
+        if (!val.startsWith('https://')) {
+          toast('API URL cần bắt đầu bằng https://');
+          return;
+        }
+        state.apiUrl = val;
+        save();
+        fetchLiveOrDemo();
+        toast('Đã lưu API URL!');
+      });
+
+      document.getElementById('useDemoBtn').addEventListener('click', () => {
+        state.apiUrl = '';
+        document.getElementById('apiUrlInput').value = '';
+        save();
+        fetchLiveOrDemo();
+        toast('Đã chuyển về chế độ Demo.');
+      });
+
+      document.getElementById('copyMenuStepsBtn').addEventListener('click', () => {
+        const text = document.getElementById('botStepsText').innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => toast('Đã copy hướng dẫn!')).catch(() => toast('Không copy được tự động.'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); toast('Đã copy hướng dẫn!'); } catch (_) {}
+          ta.remove();
+        }
+      });
+
+      load();
+      fetchLiveOrDemo();
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(() => {
+        const now = Date.now();
+        state.rooms = state.rooms.filter(r => r.endTime > now - 25000);
+        if (state.view === 'home') render();
+      }, 1000);
+    })();
+  </script>
+</body>
+</html>
