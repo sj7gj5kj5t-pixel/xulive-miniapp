@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>XuLive Mini App — Săn Rương Xu TikTok</title>
+  <title>XuLive Mini App v2 — Săn Rương Xu TikTok</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -28,9 +28,9 @@
       box-shadow: 0 0 20px -6px rgba(254, 44, 85, 0.6);
       animation: pulseUrgent 1.3s ease-in-out infinite;
     }
-    .ready {
-      border-color: rgba(251, 191, 36, 0.85) !important;
-      box-shadow: 0 0 22px -6px rgba(251, 191, 36, 0.55);
+    .hanging {
+      border-color: rgba(251, 191, 36, 0.7) !important;
+      box-shadow: 0 0 20px -6px rgba(251, 191, 36, 0.45);
     }
     @keyframes pulseUrgent {
       0%, 100% { box-shadow: 0 0 14px -6px rgba(254, 44, 85, 0.45); }
@@ -46,7 +46,6 @@
   </style>
 </head>
 <body class="antialiased">
-  <!-- Compact Mobile Header -->
   <header class="sticky top-0 z-20 border-b border-white/10 bg-[#09090d]/90 px-4 py-3 backdrop-blur-xl">
     <div class="mx-auto flex max-w-lg items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
@@ -58,7 +57,7 @@
             <h1 class="text-sm font-bold text-white">XuLive Mini App</h1>
             <span id="modeBadge" class="rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-300">Demo</span>
           </div>
-          <p id="tgUserLine" class="text-[11px] text-zinc-400">Rương xu TikTok Live trực tiếp</p>
+          <p id="tgUserLine" class="text-[11px] text-zinc-400">Ratio chuẩn · Rương đang mở &amp; rương treo</p>
         </div>
       </div>
 
@@ -72,34 +71,46 @@
   <main class="mx-auto max-w-lg px-4 py-4">
     <!-- TAB: HOME (RƯƠNG XU) -->
     <section id="view-home" class="space-y-3.5">
-      <!-- Compact KPI Row -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="card rounded-xl p-2.5 text-center">
-          <div class="text-[10px] text-zinc-400">Đang treo</div>
-          <div id="kpiRooms" class="mt-0.5 text-lg font-bold tabular-nums text-white">0</div>
+      <!-- KPI Row -->
+      <div class="grid grid-cols-4 gap-2">
+        <div class="card rounded-xl p-2 text-center">
+          <div class="text-[9px] text-zinc-400">Đang đếm</div>
+          <div id="kpiCounting" class="mt-0.5 text-base font-bold tabular-nums text-white">0</div>
         </div>
-        <div class="card rounded-xl p-2.5 text-center">
-          <div class="text-[10px] text-zinc-400">Sắp mở</div>
-          <div id="kpiUrgent" class="mt-0.5 text-lg font-bold tabular-nums text-[#FE2C55]">0</div>
+        <div class="card rounded-xl p-2 text-center">
+          <div class="text-[9px] text-zinc-400">Sắp mở</div>
+          <div id="kpiUrgent" class="mt-0.5 text-base font-bold tabular-nums text-[#FE2C55]">0</div>
         </div>
-        <div class="card rounded-xl p-2.5 text-center">
-          <div class="text-[10px] text-zinc-400">Đã nhặt</div>
-          <div id="kpiClaimed" class="mt-0.5 text-lg font-bold tabular-nums text-emerald-400">0</div>
+        <div class="card rounded-xl p-2 text-center">
+          <div class="text-[9px] text-zinc-400">Rương treo</div>
+          <div id="kpiHanging" class="mt-0.5 text-base font-bold tabular-nums text-amber-300">0</div>
+        </div>
+        <div class="card rounded-xl p-2 text-center">
+          <div class="text-[9px] text-zinc-400">Đã nhặt</div>
+          <div id="kpiClaimed" class="mt-0.5 text-base font-bold tabular-nums text-emerald-400">0</div>
         </div>
       </div>
+
+      <!-- Quick Submit Hot Live Room -->
+      <form id="submitRoomForm" class="card flex items-center gap-2 rounded-2xl p-2">
+        <input id="submitRoomInput" type="text" placeholder="Dán @username hoặc link TikTok có rương..." class="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none" />
+        <button type="submit" class="shrink-0 rounded-xl bg-gradient-to-r from-[#25F4EE] to-cyan-400 px-3 py-1.5 text-[11px] font-bold text-[#09090d]">Gửi</button>
+      </form>
 
       <!-- Filter Pills -->
       <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
         <button type="button" data-filter="all" class="filter-pill shrink-0 rounded-full border border-[#FE2C55]/60 bg-[#FE2C55]/20 px-3 py-1 text-[11px] font-semibold text-white">Tất cả</button>
-        <button type="button" data-filter="soon" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">Sắp mở (&lt;60s)</button>
-        <button type="button" data-filter="big" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">≥ 500 xu</button>
+        <button type="button" data-filter="counting" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">Đang đếm</button>
+        <button type="button" data-filter="hanging" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">Rương treo</button>
+        <button type="button" data-filter="soon" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">&lt; 60s</button>
+        <button type="button" data-filter="ratio" class="filter-pill shrink-0 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium text-zinc-300">Ratio ≥ 2</button>
         <button id="refreshBtn" type="button" class="ml-auto shrink-0 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[11px] font-medium text-[#25F4EE]">↻ Làm mới</button>
       </div>
 
       <!-- Room List -->
       <div id="roomList" class="space-y-3"></div>
       <div id="emptyBox" class="card hidden rounded-2xl py-10 text-center text-xs text-zinc-400">
-        Không có rương nào khớp bộ lọc. Bấm <strong>↻ Làm mới</strong> để tải lại.
+        Không có rương nào khớp bộ lọc. Thử chuyển tab <strong>Tất cả</strong> hoặc bấm <strong>↻ Làm mới</strong>.
       </div>
     </section>
 
@@ -122,12 +133,12 @@
     <section id="view-setup" class="hidden space-y-3.5">
       <div class="card rounded-2xl p-4 space-y-3">
         <div>
-          <h2 class="text-sm font-semibold text-white">Kết nối nguồn dữ liệu thật</h2>
-          <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">Mặc định Mini App hiển thị dữ liệu mẫu để bạn mở thử. Khi đã có server hoặc API trả JSON phòng có rương, dán đường link HTTPS vào bên dưới.</p>
+          <h2 class="text-sm font-semibold text-white">Kết nối API Backend</h2>
+          <p class="mt-1 text-[11px] leading-relaxed text-zinc-400">Dán đường link HTTPS từ Railway (hoặc server riêng) trả JSON danh sách phòng có rương. App tự tính <strong>Ratio = Tổng xu / Số suất</strong> và tự phân loại <strong>Rương treo</strong>.</p>
         </div>
         <div>
-          <label for="apiUrlInput" class="mb-1 block text-[11px] text-zinc-400">API URL (trả mảng JSON hoặc {rooms: [...]})</label>
-          <input id="apiUrlInput" type="url" placeholder="https://your-bot-api.example.com/api/rooms" class="w-full rounded-xl border border-white/10 bg-[#0b0b12] px-3 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:border-[#25F4EE]/60 focus:outline-none" />
+          <label for="apiUrlInput" class="mb-1 block text-[11px] text-zinc-400">API URL</label>
+          <input id="apiUrlInput" type="url" placeholder="https://xulive-api-production.up.railway.app/api/rooms" class="w-full rounded-xl border border-white/10 bg-[#0b0b12] px-3 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:border-[#25F4EE]/60 focus:outline-none" />
         </div>
         <div class="flex gap-2">
           <button id="saveApiBtn" type="button" class="flex-1 rounded-xl bg-gradient-to-r from-[#25F4EE] to-cyan-400 py-2.5 text-xs font-bold text-[#09090d]">Lưu &amp; kết nối</button>
@@ -135,35 +146,17 @@
         </div>
       </div>
 
-      <div class="card rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-semibold text-white">Cách gắn vào Bot Telegram</h3>
-          <button id="copyMenuStepsBtn" type="button" class="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] text-zinc-300">Copy bước</button>
-        </div>
-        <ol id="botStepsText" class="list-decimal space-y-1.5 pl-4 text-[11px] leading-relaxed text-zinc-300">
-          <li>Upload file <strong>telegram_miniapp.html</strong> lên GitHub Pages hoặc Cloudflare Pages (miễn phí, có sẵn link HTTPS).</li>
-          <li>Mở <strong>@BotFather</strong> trên Telegram → gửi lệnh <code>/mybots</code> → chọn bot của bạn.</li>
-          <li>Vào <strong>Bot Settings → Menu Button → Configure menu button</strong>.</li>
-          <li>Dán link HTTPS của Mini App và đặt tên nút là <strong>Săn Xu</strong>.</li>
-        </ol>
-      </div>
-
       <div class="card rounded-2xl p-4 space-y-2">
-        <h3 class="text-xs font-semibold text-white">Định dạng JSON tối thiểu</h3>
-        <pre class="overflow-x-auto rounded-xl bg-[#07070b] p-3 font-mono text-[10px] leading-relaxed text-emerald-300">[
-  {
-    "handle": "linhdan_pk",
-    "title": "Rương PK 1.500 xu",
-    "coins": 1500,
-    "secondsLeft": 45,
-    "viewers": 2400
-  }
-]</pre>
+        <h3 class="text-xs font-semibold text-white">Quy ước hiển thị</h3>
+        <ul class="list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-zinc-300">
+          <li><strong>Ratio chuẩn:</strong> lấy <code>coins / peopleCount</code> (tổng xu chia số suất nhận). Nếu API chưa có <code>peopleCount</code>, app tạm hiện tỉ lệ xu/người xem.</li>
+          <li><strong>Rương treo:</strong> rương đã quá giờ mở (<code>00:00</code>) tối thiểu 10 giây nhưng vẫn còn trong danh sách.</li>
+          <li><strong>Gửi phòng nóng:</strong> dán link TikTok hoặc <code>@username</code> ở ô phía trên để lưu tạm và mở nhanh bằng 1 chạm.</li>
+        </ul>
       </div>
     </section>
   </main>
 
-  <!-- Bottom Tab Navigation (Mobile-first for Telegram Mini App) -->
   <nav class="bottom-nav fixed bottom-0 left-0 right-0 z-30">
     <div class="mx-auto grid max-w-lg grid-cols-3 px-2 py-2">
       <button type="button" data-view="home" class="nav-btn active flex flex-col items-center gap-0.5 py-1 text-[10px] font-medium text-zinc-400">
@@ -181,7 +174,6 @@
     </div>
   </nav>
 
-  <!-- Toast -->
   <div id="toast" class="pointer-events-none fixed left-1/2 top-16 z-50 hidden -translate-x-1/2 rounded-xl border border-white/15 bg-[#161622]/95 px-3.5 py-2 text-xs font-medium text-white shadow-xl"></div>
 
   <script>
@@ -193,18 +185,18 @@
           tg.expand();
           const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
           if (u && u.first_name) {
-            document.getElementById('tgUserLine').textContent = `Xin chào ${u.first_name} • Săn rương TikTok`;
+            document.getElementById('tgUserLine').textContent = `Xin chào ${u.first_name} • Ratio & Rương treo`;
           }
         } catch (_) {}
       }
 
-      const STORAGE_KEY = 'xulive_tma_v1';
+      const STORAGE_KEY = 'xulive_tma_v2';
       const DEMO_ROOMS = [
-        { handle: 'linhdan_pk', title: 'Trận PK cuối giờ — thả rương lớn', coins: 1500, secondsLeft: 32, viewers: 2840 },
-        { handle: 'dj_khoi_vn', title: 'Set Vinahouse tối — lì xì xu liên tục', coins: 800, secondsLeft: 68, viewers: 1920 },
-        { handle: 'tuan_gaming99', title: 'Leo rank đêm — thả rương cho ae', coins: 500, secondsLeft: 19, viewers: 640 },
-        { handle: 'shop_nang_hn', title: 'Flash sale kèm rương tri ân', coins: 2200, secondsLeft: 124, viewers: 4120 },
-        { handle: 'vyvy_talk', title: 'Tâm sự khuya & tặng xu may mắn', coins: 300, secondsLeft: 54, viewers: 310 }
+        { handle: 'linhdan_pk', title: 'Trận PK cuối giờ — thả rương lớn', coins: 1500, peopleCount: 20, secondsLeft: 28, viewers: 2840 },
+        { handle: 'dj_khoi_vn', title: 'Set Vinahouse tối — lì xì xu liên tục', coins: 800, peopleCount: 16, secondsLeft: 52, viewers: 1920 },
+        { handle: 'tuan_gaming99', title: 'Leo rank đêm — thả rương cho ae', coins: 500, peopleCount: 20, secondsLeft: -18, viewers: 640 },
+        { handle: 'shop_nang_hn', title: 'Flash sale kèm rương tri ân', coins: 2200, peopleCount: 50, secondsLeft: 95, viewers: 4120 },
+        { handle: 'vyvy_talk', title: 'Tâm sự khuya & tặng xu may mắn', coins: 300, peopleCount: 10, secondsLeft: -32, viewers: 310 }
       ];
 
       const state = {
@@ -235,7 +227,7 @@
         const el = document.getElementById('toast');
         el.textContent = msg;
         el.classList.remove('hidden');
-        setTimeout(() => el.classList.add('hidden'), 2300);
+        setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
       function playChime() {
@@ -256,30 +248,43 @@
         } catch (_) {}
       }
 
-      function fmtNum(n) {
-        return Number(n || 0).toLocaleString('vi-VN');
-      }
-
+      function fmtNum(n) { return Number(n || 0).toLocaleString('vi-VN'); }
       function fmtTime(sec) {
         const s = Math.max(0, Math.floor(sec));
         return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
       }
-
       function esc(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
 
+      function extractHandle(input) {
+        const raw = String(input || '').trim();
+        const m = raw.match(/tiktok\.com\/@([A-Za-z0-9._]+)/i);
+        if (m) return m[1];
+        return raw.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
+      }
+
       function makeRoom(raw) {
         const handle = String(raw.handle || 'tiktok_live').replace(/^@/, '').trim();
-        const sec = Math.max(0, Number(raw.secondsLeft ?? 60));
+        const sec = Number(raw.secondsLeft ?? 60);
+        const peopleRaw = Number(raw.peopleCount || raw.people_count || 0);
         return {
           id: raw.id || `r_${state.nextId++}_${handle}`,
           handle,
           title: String(raw.title || 'Phòng Live có rương xu').trim(),
           coins: Math.max(1, Number(raw.coins) || 100),
+          peopleCount: peopleRaw > 0 ? peopleRaw : 0,
           viewers: Math.max(1, Number(raw.viewers) || 100),
-          endTime: Date.now() + sec * 1000
+          endTime: Date.now() + sec * 1000,
+          manual: Boolean(raw.manual)
         };
+      }
+
+      function getRatioInfo(r) {
+        if (r.peopleCount > 0) {
+          return { val: r.coins / r.peopleCount, label: `${(r.coins / r.peopleCount).toFixed(1)} xu/suất` };
+        }
+        return { val: r.coins / Math.max(1, r.viewers), label: `${(r.coins / Math.max(1, r.viewers)).toFixed(2)} xu/xem` };
       }
 
       function save() {
@@ -325,7 +330,8 @@
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const data = await res.json();
             const arr = Array.isArray(data) ? data : (Array.isArray(data.rooms) ? data.rooms : []);
-            state.rooms = arr.map(makeRoom);
+            const manuals = state.rooms.filter(r => r.manual);
+            state.rooms = [...manuals, ...arr.map(makeRoom)];
             updateModeBadge(true);
             render();
             return;
@@ -334,7 +340,8 @@
             updateModeBadge(false);
           }
         }
-        state.rooms = DEMO_ROOMS.map(makeRoom);
+        const manuals = state.rooms.filter(r => r.manual);
+        state.rooms = [...manuals, ...DEMO_ROOMS.map(makeRoom)];
         updateModeBadge(false);
         render();
       }
@@ -350,21 +357,31 @@
 
       function render() {
         const now = Date.now();
-        const urgentCount = state.rooms.filter(r => {
-          const left = (r.endTime - now) / 1000;
-          return left > 0 && left <= 30;
-        }).length;
+        let counting = 0, urgent = 0, hanging = 0;
+        state.rooms.forEach(r => {
+          const left = Math.ceil((r.endTime - now) / 1000);
+          if (left <= -10) hanging++;
+          else {
+            counting++;
+            if (left > 0 && left <= 30) urgent++;
+          }
+        });
 
-        document.getElementById('kpiRooms').textContent = state.rooms.length;
-        document.getElementById('kpiUrgent').textContent = urgentCount;
+        document.getElementById('kpiCounting').textContent = counting;
+        document.getElementById('kpiUrgent').textContent = urgent;
+        document.getElementById('kpiHanging').textContent = hanging;
         document.getElementById('kpiClaimed').textContent = fmtNum(state.claimedCoins);
 
         if (state.view === 'home') {
           const list = state.rooms
             .filter(r => {
-              const left = Math.max(0, Math.ceil((r.endTime - now) / 1000));
-              if (state.filter === 'soon' && left >= 60) return false;
-              if (state.filter === 'big' && r.coins < 500) return false;
+              const left = Math.ceil((r.endTime - now) / 1000);
+              const isHang = left <= -10;
+              const ratio = getRatioInfo(r).val;
+              if (state.filter === 'counting' && isHang) return false;
+              if (state.filter === 'hanging' && !isHang) return false;
+              if (state.filter === 'soon' && (isHang || left >= 60)) return false;
+              if (state.filter === 'ratio' && ratio < 2) return false;
               return true;
             })
             .sort((a, b) => a.endTime - b.endTime);
@@ -377,20 +394,27 @@
           } else {
             empty.classList.add('hidden');
             wrap.innerHTML = list.map(r => {
-              const left = Math.max(0, Math.ceil((r.endTime - now) / 1000));
-              const isReady = left === 0;
-              const isUrgent = left > 0 && left <= 30;
-              if (left > 0 && left <= 15 && !alerted.has(r.id)) {
+              const left = Math.ceil((r.endTime - now) / 1000);
+              const isHang = left <= -10;
+              const isUrgent = !isHang && left > 0 && left <= 30;
+              const ratioInfo = getRatioInfo(r);
+              if (!isHang && left > 0 && left <= 15 && !alerted.has(r.id)) {
                 alerted.add(r.id);
                 playChime();
               }
-              const cardCls = isReady ? 'ready' : (isUrgent ? 'urgent' : '');
-              const badge = isReady
-                ? '<span class="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">ĐANG MỞ!</span>'
+              const cardCls = isHang ? 'hanging' : (isUrgent ? 'urgent' : '');
+              const badge = isHang
+                ? '<span class="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">RƯƠNG TREO</span>'
                 : (isUrgent
                   ? '<span class="rounded-full bg-[#FE2C55]/25 px-2 py-0.5 text-[10px] font-bold text-rose-300">SẮP MỞ</span>'
-                  : '<span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-zinc-300">Đếm ngược</span>');
-              const ratio = (r.coins / Math.max(1, r.viewers)).toFixed(2);
+                  : (r.manual
+                    ? '<span class="rounded-full bg-cyan-400/20 px-2 py-0.5 text-[10px] font-bold text-cyan-300">BẠN GỬI</span>'
+                    : '<span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-zinc-300">Đang đếm</span>'));
+
+              const timerText = isHang ? `TREO ${Math.abs(left)}s` : fmtTime(left);
+              const timerCls = isHang ? 'text-amber-300' : (isUrgent ? 'text-[#FE2C55]' : 'text-[#25F4EE]');
+              const slotsText = r.peopleCount > 0 ? ` · ${r.peopleCount} suất` : '';
+
               return `
                 <article class="card rounded-2xl p-3.5 ${cardCls}">
                   <div class="flex items-start justify-between gap-2">
@@ -402,17 +426,17 @@
                   </div>
                   <div class="mt-3 flex items-center justify-between rounded-xl bg-[#0b0b12] px-3 py-2">
                     <div>
-                      <div class="text-[10px] text-zinc-500">RƯƠNG XU</div>
+                      <div class="text-[10px] text-zinc-500">TỔNG XU${slotsText}</div>
                       <div class="text-lg font-extrabold tabular-nums text-amber-300">${fmtNum(r.coins)} xu</div>
                     </div>
                     <div class="text-right">
-                      <div class="text-[10px] text-zinc-500">CÒN LẠI</div>
-                      <div class="text-xl font-black tabular-nums ${isReady ? 'text-amber-300' : (isUrgent ? 'text-[#FE2C55]' : 'text-[#25F4EE]')}">${fmtTime(left)}</div>
+                      <div class="text-[10px] text-zinc-500">TRẠNG THÁI</div>
+                      <div class="text-lg font-black tabular-nums ${timerCls}">${timerText}</div>
                     </div>
                   </div>
                   <div class="mt-2 flex items-center justify-between text-[11px] text-zinc-400 tabular-nums">
                     <span>👀 ${fmtNum(r.viewers)} xem</span>
-                    <span>${ratio} xu/người</span>
+                    <span class="font-semibold text-cyan-300">Ratio: ${ratioInfo.label}</span>
                   </div>
                   <div class="mt-3 flex gap-2">
                     <button type="button" data-open="${esc(r.handle)}" class="flex-1 rounded-xl bg-gradient-to-r from-[#FE2C55] to-rose-500 py-2.5 text-xs font-bold text-white active:scale-[0.98]">Mở Live ngay</button>
@@ -445,7 +469,29 @@
         }
       }
 
-      // Event listeners
+      document.getElementById('submitRoomForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('submitRoomInput');
+        const handle = extractHandle(input.value);
+        if (!handle) {
+          toast('Nhập đúng @username hoặc link TikTok nhé.');
+          return;
+        }
+        state.rooms.unshift(makeRoom({
+          handle,
+          title: 'Phòng bạn vừa gửi để mở nhanh',
+          coins: 500,
+          peopleCount: 10,
+          secondsLeft: 60,
+          viewers: 500,
+          manual: true
+        }));
+        input.value = '';
+        haptic('success');
+        toast(`Đã thêm @${handle} lên đầu danh sách!`);
+        render();
+      });
+
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           state.view = btn.dataset.view;
@@ -536,26 +582,12 @@
         toast('Đã chuyển về chế độ Demo.');
       });
 
-      document.getElementById('copyMenuStepsBtn').addEventListener('click', () => {
-        const text = document.getElementById('botStepsText').innerText;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(() => toast('Đã copy hướng dẫn!')).catch(() => toast('Không copy được tự động.'));
-        } else {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); toast('Đã copy hướng dẫn!'); } catch (_) {}
-          ta.remove();
-        }
-      });
-
       load();
       fetchLiveOrDemo();
       if (timerId) clearInterval(timerId);
       timerId = setInterval(() => {
         const now = Date.now();
-        state.rooms = state.rooms.filter(r => r.endTime > now - 25000);
+        state.rooms = state.rooms.filter(r => r.endTime > now - 120000);
         if (state.view === 'home') render();
       }, 1000);
     })();
